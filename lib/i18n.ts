@@ -153,6 +153,7 @@ const es = {
 
   "undo.action": "Deshacer",
   "undo.need": "«{name}» vuelve a la lista",
+  "list.alreadyIn": "Ya está en la lista",
   "undo.have": "«{name}» tachado",
   "undo.deleted": "«{name}» borrado",
   "undo.cleared": "{n} comprados borrados",
@@ -396,6 +397,7 @@ const ja: Record<Key, string> = {
 
   "undo.action": "元に戻す",
   "undo.need": "「{name}」をリストに戻しました",
+  "list.alreadyIn": "もうリストにあります",
   "undo.have": "「{name}」を購入済みにしました",
   "undo.deleted": "「{name}」を削除しました",
   "undo.cleared": "購入済み{n}件を削除しました",
