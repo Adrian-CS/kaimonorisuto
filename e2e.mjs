@@ -96,6 +96,7 @@ const S = {
     dragHandle: (n) => `Mover ${n}`,
     notifications: "Notificaciones",
     priceShown: "1234 ¥",
+    alreadyIn: "Ya está en la lista",
     priceEur: "12,34 €",
   },
   ja: {
@@ -173,6 +174,7 @@ const S = {
     dragHandle: (n) => `${n}を移動`,
     notifications: "通知",
     priceShown: "￥1,234",
+    alreadyIn: "もうリストにあります",
     priceEur: "€12.34",
   },
 };
@@ -427,30 +429,43 @@ async function run(browser, lang, s) {
       throw new Error(`cabecera sin total: ${header}`);
   });
 
-  await step("precio recordado al volver a añadir", async () => {
-    await page.getByPlaceholder(s.add).fill("Nutella");
-    await page.getByPlaceholder(s.add).press("Enter");
-    await page.waitForTimeout(900);
-    const rows = page.locator("main ul li", { hasText: "Nutella" });
-    const n = await rows.count();
-    if (n !== 2) throw new Error(`esperaba 2 Nutella, hay ${n}`);
-    // la nueva tiene que traer el precio puesto sola
-    const withPrice = await page
-      .locator("main ul li", { hasText: "Nutella" })
-      .filter({ hasText: s.priceShown })
-      .count();
-    if (withPrice !== 2) throw new Error(`solo ${withPrice} con precio`);
-    // limpieza: borramos la nueva (la que no tiene foto), no la original
-    const nueva = page
-      .locator("main ul li", { hasText: "Nutella" })
-      .filter({ hasNot: page.locator("img") });
-    if ((await nueva.count()) !== 1)
-      throw new Error(`no distingo la Nutella nueva (${await nueva.count()})`);
-    await nueva.getByRole("button", { name: s.editItem("Nutella") }).click();
-    await page.getByRole("button", { name: s.delete, exact: true }).click();
-    await page.waitForTimeout(700);
-    if ((await page.locator("main ul li", { hasText: "Nutella" }).count()) !== 1)
-      throw new Error("la limpieza no dejó exactamente una Nutella");
+  await step("añadir lo que ya está no lo duplica", async () => {
+    // Uno ya comprado (tachado), creado aquí para no tocar los demás.
+    const name = "Tostadas";
+    const tid = crypto.randomUUID();
+    await page.request.post(`${BASE}/api/items`, { data: { id: tid, name } });
+    await page.request.patch(`${BASE}/api/items/${tid}`, { data: { done: 1 } });
+    await page.reload({ waitUntil: "networkidle" });
+    const add = async () => {
+      await page.getByPlaceholder(s.add).fill(name);
+      await page.getByPlaceholder(s.add).press("Enter");
+      await page.waitForTimeout(900);
+    };
+    const rows = () => page.locator("main ul li", { hasText: name });
+
+    // Tachado: escribirlo otra vez lo destacha.
+    await add();
+    if ((await rows().count()) !== 1) throw new Error(`hay ${await rows().count()}`);
+    const after = (await (await page.request.get(`${BASE}/api/snapshot`)).json()).items;
+    if (after.filter((x) => x.name === name).length !== 1) throw new Error("se ha creado otro");
+    if (after.find((x) => x.id === tid).done) throw new Error("sigue tachado");
+
+    // Pendiente: no cambia nada y lo dice.
+    await add();
+    if ((await rows().count()) !== 1) throw new Error("duplicado estando pendiente");
+    await rows().filter({ hasText: s.alreadyIn }).waitFor();
+    await page.request.delete(`${BASE}/api/items/${tid}`);
+
+    // Un artículo nuevo con un nombre ya comprado (como lo crearía otro
+    // móvil) trae el precio recordado.
+    const nut = (await (await page.request.get(`${BASE}/api/snapshot`)).json()).items.find(
+      (x) => x.name === "Nutella",
+    );
+    const id = crypto.randomUUID();
+    const res = await (await page.request.post(`${BASE}/api/items`, { data: { id, name: "Nutella" } })).json();
+    if (res.price !== nut.price) throw new Error(`precio recordado: ${res.price} (esperaba ${nut.price})`);
+    await page.request.delete(`${BASE}/api/items/${id}`);
+    await page.reload({ waitUntil: "networkidle" });
   });
 
   await step("cambiar de moneda", async () => {

@@ -380,7 +380,7 @@ export default function ListView({ initial }: { initial: Snapshot }) {
     // Si ya se compró antes con ese mismo nombre, viene con todo puesto (y
     // con el nombre como estaba guardado: «LECHE» no crea otro producto).
     const known = productByName(name);
-    addFromFields(known ? productFields(known) : { name }, notifyNext);
+    addOrReuse(known ? productFields(known) : { name }, notifyNext);
     setDraft("");
     setNotifyNext(false); // la campana es de un solo uso
   }
@@ -398,14 +398,46 @@ export default function ListView({ initial }: { initial: Snapshot }) {
   }
 
   function addFromProduct(p: Product) {
-    addFromFields(productFields(p), notifyNext);
+    addOrReuse(productFields(p), notifyNext);
     setDraft("");
     setNotifyNext(false);
   }
 
   /** Añade artículos ya rellenos (varios de golpe desde «Lo de siempre»). */
   function addProducts(list: Product[]) {
-    for (const p of list) addFromFields(productFields(p), false);
+    for (const p of list) addOrReuse(productFields(p), false);
+  }
+
+  /**
+   * Añadir algo que ya está en la lista no lo duplica:
+   * - si está tachado, se destacha (lo mismo que buscarlo y tocarlo);
+   * - si ya está pendiente, se queda como está y se señala en la lista.
+   * Si no está, se añade nuevo.
+   */
+  function addOrReuse(fields: NewItem, notify: boolean): string {
+    const same = items.filter((i) => sameName(i.name, fields.name));
+    const pending = same.find((i) => !i.done);
+    const done = same.find((i) => i.done);
+    const it = pending ?? done;
+    if (!it) return addFromFields(fields, notify);
+
+    if (!it.done) {
+      setFlash({ id: it.id, key: "list.alreadyIn" });
+      setTimeout(() => setFlash((f) => (f?.id === it.id ? null : f)), 3000);
+    } else {
+      patchItem(it.id, { done: 0 });
+      offerUndo(t("undo.need", { name: it.name }), () => patchItem(it.id, { done: 1 }));
+    }
+    if (notify) void notifyAbout(it.id);
+    // Que se vea dónde está (puede quedar fuera de la pantalla).
+    setTimeout(
+      () =>
+        document
+          .querySelector(`[data-item="${it.id}"]`)
+          ?.scrollIntoView({ block: "center", behavior: "smooth" }),
+      50,
+    );
+    return it.id;
   }
 
   /** Añade un artículo nuevo y devuelve su id (generado aquí, para poder hacerlo sin conexión). */
@@ -848,9 +880,12 @@ export default function ListView({ initial }: { initial: Snapshot }) {
       const key = nameKey(a.name);
       let id = byName.get(key);
       if (!id) {
-        id = addFromFields({ name: a.name, store_ids: storeId ? [storeId] : [] }, false);
+        // Si ya hay uno con ese nombre (aunque esté tachado), va a ese: un
+        // ticket no duplica artículos.
+        const existing = items.find((i) => sameName(i.name, a.name));
+        id = existing?.id ?? addFromFields({ name: a.name, store_ids: storeId ? [storeId] : [] }, false);
         byName.set(key, id);
-        newIds.push(id);
+        if (!existing) newIds.push(id);
       }
       const newId = id;
       setItems((prev) => prev.map((i) => (i.id === newId ? { ...i, done: 1, price: a.price } : i)));
@@ -1711,9 +1746,14 @@ export default function ListView({ initial }: { initial: Snapshot }) {
                   <li
                     key={rowKey(g.key, it.id)}
                     ref={setRowRef(rowKey(g.key, it.id))}
+                    data-item={it.id}
                     className={`border-b border-border/70 transition-colors ${
                       dragId === it.id && dragFrom === g.key ? "opacity-30" : ""
-                    } ${armed === it.id || (selecting && selected.has(it.id)) ? "bg-accent/10" : ""}`}
+                    } ${
+                      armed === it.id || flash?.id === it.id || (selecting && selected.has(it.id))
+                        ? "bg-accent/10"
+                        : ""
+                    }`}
                   >
                     {dropIndicator(myIndex)}
                     <div
