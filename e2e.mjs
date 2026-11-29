@@ -799,6 +799,16 @@ async function run(browser, lang, s) {
     await p2.getByRole("button", { name: s.submitJoin }).click();
     await p2.waitForURL(`${BASE}/`, { timeout: 15000 });
     await p2.waitForSelector("text=Nutella");
+    // Leer tickets con IA es solo para quien creó la casa.
+    const ai2 = await (await p2.request.get(`${BASE}/api/receipt-ai`)).json();
+    if (ai2.allowed) throw new Error("la segunda persona puede usar la IA");
+    const post2 = await p2.request.post(`${BASE}/api/receipt-ai`, {
+      multipart: { photo: { name: "t.jpg", mimeType: "image/jpeg", buffer: Buffer.from([0xff, 0xd8]) } },
+    });
+    if (post2.status() !== 403) throw new Error(`IA sin permiso: ${post2.status()}`);
+    // En local no hay Workers AI: para nadie (desplegado, sí para el creador).
+    const ai1 = await (await page.request.get(`${BASE}/api/receipt-ai`)).json();
+    if (ai1.allowed) throw new Error(`IA sin binding: ${JSON.stringify(ai1)}`);
     await c2.close();
   });
 

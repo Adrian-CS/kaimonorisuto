@@ -7,7 +7,8 @@ PWA de lista de la compra compartida (es/ja): Next.js en Cloudflare Workers
   aplica migraciones). Solo cuando el usuario lo pida expresamente.
 - Antes de subir: `npx tsc --noEmit`, `npm run lint` y el e2e
   (`npm run db:local`, `npx opennextjs-cloudflare build`,
-  `npx opennextjs-cloudflare preview` y `node e2e.mjs`).
+  `npm run preview:local` y `node e2e.mjs`). `preview:local` usa la
+  configuración sin Workers AI: la IA solo funciona desplegada.
 
 ## Pasar un ticket a texto
 

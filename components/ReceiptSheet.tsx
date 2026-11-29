@@ -6,6 +6,7 @@ import { useI18n } from "./I18n";
 import { sameName } from "@/lib/names";
 import { formatMoney, moneyToInput, parseMoney, type Currency } from "@/lib/money";
 import { parseReceiptText, type Receipt } from "@/lib/receipt";
+import { compressImage } from "@/lib/image";
 import { nameKey } from "@/lib/money";
 import type { Item, ReceiptAlias, Store } from "@/lib/types";
 
@@ -106,6 +107,62 @@ export default function ReceiptSheet({
 
   const byName = [...items].sort((a, b) => a.name.localeCompare(b.name, lang));
 
+  // Leer el ticket con IA: solo si el servidor dice que esta cuenta puede.
+  const [ai, setAi] = useState<{ allowed: boolean; left?: number } | null>(null);
+  const [reading, setReading] = useState(false);
+  const [aiNote, setAiNote] = useState<{ text: string; warn: boolean } | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetch("/api/receipt-ai", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : { allowed: false }))
+      .then((d) => live && setAi(d))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  async function readWithAi(file: File) {
+    setReading(true);
+    setAiNote(null);
+    try {
+      // Más grande que las fotos de artículos: la letra del ticket es pequeña.
+      const photo = await compressImage(file, 2000, 0.85);
+      const form = new FormData();
+      form.append("photo", photo);
+      const res = await fetch("/api/receipt-ai", { method: "POST", body: form });
+      const d = (await res.json().catch(() => ({}))) as {
+        text?: string;
+        left?: number;
+        error?: string;
+        check?: { sum: number; printed: number } | null;
+      };
+      if (!res.ok || !d.text) {
+        const key =
+          d.error === "ai_daily_limit" || d.error === "ai_quota" ? "receipt.aiLimit" : "receipt.aiFailed";
+        setAiNote({ text: t(key), warn: true });
+        return;
+      }
+      setAi((prev) => ({ allowed: true, left: d.left ?? prev?.left }));
+      setText(d.text);
+      const off = d.check && Math.abs(d.check.sum - d.check.printed) > 1;
+      setAiNote({
+        text: off
+          ? t("receipt.aiMismatch", {
+              sum: formatMoney(d.check!.sum, currency, lang),
+              printed: formatMoney(d.check!.printed, currency, lang),
+            })
+          : t("receipt.aiDone"),
+        warn: Boolean(off),
+      });
+      review(d.text);
+    } catch {
+      setAiNote({ text: t("receipt.aiFailed"), warn: true });
+    } finally {
+      setReading(false);
+    }
+  }
+
   /** Valor del desplegable para una línea: lo aprendido, o si no, por nombre. */
   function pick(name: string, useAliases = true): string {
     const a = useAliases ? aliases.get(nameKey(name)) : undefined;
@@ -124,8 +181,8 @@ export default function ReceiptSheet({
     return { kind: "item", target: items.find((i) => i.id === value)?.name ?? null };
   }
 
-  function review() {
-    const r = parseReceiptText(text, currency);
+  function review(src: string = text) {
+    const r = parseReceiptText(src, currency);
     setReceipt(r);
     setPicking(null);
     setStoreId(r.store ? (stores.find((s) => sameName(s.name, r.store!))?.id ?? "") : "");
@@ -197,6 +254,34 @@ export default function ReceiptSheet({
     <Sheet title={t("receipt.title")} onClose={onClose}>
       {!receipt ? (
         <div className="flex flex-col gap-3">
+          {ai?.allowed && (
+            <label
+              className={`btn btn-primary w-full cursor-pointer ${
+                reading || ai.left === 0 ? "pointer-events-none opacity-60" : ""
+              }`}
+            >
+              {reading ? t("receipt.aiReading") : t("receipt.aiRead")}
+              <input
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                disabled={reading || ai.left === 0}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = "";
+                  if (f) void readWithAi(f);
+                }}
+              />
+            </label>
+          )}
+          {ai?.allowed && (
+            <p className="-mt-1 text-center text-xs text-muted">
+              {t("receipt.aiLeft", { n: ai.left ?? 0 })}
+            </p>
+          )}
+          {aiNote && (
+            <p className={`text-sm ${aiNote.warn ? "text-danger" : "text-muted"}`}>{aiNote.text}</p>
+          )}
           <p className="text-sm text-muted">{t("receipt.help")}</p>
           <textarea
             id="receipt-text"
@@ -211,7 +296,7 @@ export default function ReceiptSheet({
             type="button"
             className="btn btn-primary"
             disabled={!text.trim()}
-            onClick={review}
+            onClick={() => review()}
           >
             {t("receipt.review")}
           </button>
@@ -235,6 +320,10 @@ export default function ReceiptSheet({
             </select>
             {receipt.date && <span className="shrink-0 text-xs text-muted">{receipt.date}</span>}
           </label>
+
+          {aiNote && (
+            <p className={`text-sm ${aiNote.warn ? "text-danger" : "text-muted"}`}>{aiNote.text}</p>
+          )}
 
           {rows.length === 0 && (
             <p className="text-sm text-danger">{t("receipt.nothing")}</p>

@@ -69,7 +69,8 @@ jobs:
 
       - name: e2e
         run: |
-          npx opennextjs-cloudflare preview > preview.log 2>&1 &
+          # Sin Workers AI (no hay versión local y aquí no hay credenciales).
+          npm run preview:local > preview.log 2>&1 &
           # Espera a que el servidor responda (la imagen no trae curl).
           node -e '
             const t0 = Date.now();
