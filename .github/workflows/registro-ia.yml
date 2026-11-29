@@ -1,0 +1,40 @@
+# Enseña las últimas lecturas de tickets con IA (tabla ai_log de producción):
+# modelo, respuesta tal cual, texto resultante o error. Solo a mano, desde la
+# pestaña Actions («Run workflow»). Usa los mismos secrets que el deploy.
+name: Registro IA
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Cuántas lecturas"
+        default: "10"
+
+jobs:
+  log:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Últimas lecturas
+        env:
+          LIMIT: ${{ inputs.limit }}
+        run: |
+          n=$(printf '%d' "$LIMIT" 2>/dev/null || echo 10)
+          npx wrangler d1 execute lista-compra --remote --json --command \
+            "SELECT id, datetime(at/1000, 'unixepoch') AS cuando, model, ok, error, check_sum, check_printed, text, raw FROM ai_log ORDER BY id DESC LIMIT $n" \
+            > log.json
+          node -e '
+            const r = JSON.parse(require("fs").readFileSync("log.json", "utf8"))[0].results;
+            for (const x of r) {
+              console.log(`\n===== #${x.id} ${x.cuando} ${x.model} ok=${x.ok} ${x.error ?? ""} suma=${x.check_sum} impreso=${x.check_printed}`);
+              if (x.text) console.log("--- texto\n" + x.text);
+              if (x.raw) console.log("--- respuesta\n" + x.raw);
+            }'

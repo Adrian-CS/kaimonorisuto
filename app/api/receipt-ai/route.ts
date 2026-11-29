@@ -80,6 +80,34 @@ export const POST = handler(async (req: Request) => {
     (stores.results ?? []).map((r) => r.name),
   );
 
+  /** Guarda cada intento (se quedan los 50 últimos). Nunca hace fallar la lectura. */
+  const log = async (e: {
+    model: string;
+    ok: boolean;
+    error?: string;
+    raw?: unknown;
+    text?: string;
+    check?: { sum: number; printed: number } | null;
+  }) => {
+    try {
+      const raw = e.raw === undefined ? null : typeof e.raw === "string" ? e.raw : JSON.stringify(e.raw);
+      await db.batch([
+        db
+          .prepare(
+            `INSERT INTO ai_log (user_id, at, model, ok, error, raw, text, check_sum, check_printed)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          )
+          .bind(
+            me.userId, Date.now(), e.model, e.ok ? 1 : 0, e.error?.slice(0, 500) ?? null,
+            raw?.slice(0, 6000) ?? null, e.text ?? null, e.check?.sum ?? null, e.check?.printed ?? null,
+          ),
+        db.prepare("DELETE FROM ai_log WHERE id <= (SELECT MAX(id) - 50 FROM ai_log)"),
+      ]);
+    } catch (err) {
+      console.error("ai_log", err);
+    }
+  };
+
   const ai = (await getEnv()).AI!;
   let lastError: unknown = null;
   for (const model of VISION_MODELS) {
@@ -98,9 +126,11 @@ export const POST = handler(async (req: Request) => {
         temperature: 0,
       } as never)) as { response?: unknown };
 
-      const receipt = parseAiReceipt(out?.response ?? out);
+      const raw = out?.response ?? out;
+      const receipt = parseAiReceipt(raw);
       if (!receipt || receipt.items.length === 0) {
         lastError = new Error(`sin líneas (${model})`);
+        await log({ model, ok: false, error: "sin líneas", raw });
         continue;
       }
       await db
@@ -111,9 +141,11 @@ export const POST = handler(async (req: Request) => {
         .bind(me.userId, today())
         .run();
       const { text, check } = receiptText(receipt);
+      await log({ model, ok: true, raw, text, check });
       return json({ text, check, model, left: AI_DAILY_LIMIT - (await usedToday(me.userId)) });
     } catch (err) {
       console.error("receipt-ai", model, err);
+      await log({ model, ok: false, error: String((err as Error)?.message ?? err) });
       if (isQuotaError(err)) return fail("ai_quota", 429);
       lastError = err;
     }
