@@ -509,6 +509,20 @@ Para probar el bundle real de Workers antes de desplegar:
 npm run preview      # build de OpenNext + wrangler dev en :8787
 ```
 
+En local (y en CI) se arranca sin Workers AI (`npm run preview:local` genera
+`wrangler.local.jsonc` sin ese binding): la IA no tiene versión local y pediría
+credenciales de Cloudflare. Leer tickets con IA solo funciona desplegado.
+
+### Leer tickets con IA
+
+En «Pegar precios», quien creó la casa ve «📷 Leer ticket con IA»: la foto va
+a Workers AI (`lib/receiptAi.ts`, varios modelos con visión por si alguno se
+retira), el modelo solo transcribe las líneas y el servidor hace las cuentas
+(impuesto, descuentos, precio por unidad) y devuelve el mismo texto que se
+pega a mano. Tope de 15 lecturas al día por persona (`ai_usage`), muy por
+debajo de la cuota gratuita diaria de Workers AI; en el plan gratuito de
+Workers, pasada esa cuota las llamadas fallan sin coste.
+
 ## Tests end-to-end
 
 `e2e.mjs` recorre con Playwright el flujo completo **en los dos idiomas** (unos

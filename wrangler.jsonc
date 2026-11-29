@@ -22,6 +22,11 @@
       "migrations_dir": "migrations"
     }
   ],
+  // Workers AI, para leer tickets con IA. En el plan gratuito de Workers,
+  // pasada la cuota diaria las llamadas fallan (no se cobra nada).
+  "ai": {
+    "binding": "AI"
+  },
   "r2_buckets": [
     {
       "binding": "PHOTOS",

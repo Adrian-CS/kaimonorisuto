@@ -1,4 +1,4 @@
-import type { D1Database, R2Bucket, Fetcher } from "@cloudflare/workers-types";
+import type { Ai, D1Database, R2Bucket, Fetcher } from "@cloudflare/workers-types";
 
 declare global {
   namespace Cloudflare {
@@ -6,6 +6,8 @@ declare global {
       DB: D1Database;
       PHOTOS: R2Bucket;
       ASSETS: Fetcher;
+      /** Workers AI (leer tickets). Opcional: sin él la opción no aparece. */
+      AI?: Ai;
       /** Claves VAPID para las notificaciones (secrets; opcionales). */
       VAPID_PUBLIC_KEY?: string;
       VAPID_PRIVATE_KEY?: string;

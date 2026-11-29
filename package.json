@@ -8,8 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "cf:build": "opennextjs-cloudflare build",
-    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "preview": "opennextjs-cloudflare build && npm run preview:local",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "preview:local": "node scripts/wrangler-local.mjs && opennextjs-cloudflare preview --config wrangler.local.jsonc",
     "db:local": "wrangler d1 migrations apply lista-compra --local",
     "db:remote": "wrangler d1 migrations apply lista-compra --remote",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
