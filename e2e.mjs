@@ -1333,6 +1333,37 @@ async function run(browser, lang, s) {
     if (!snap.items.some((x) => x.name === "Nutella" && x.price === minor(420))) throw new Error("Nutella sin el precio nuevo");
   });
 
+  await step("el repaso resalta lo que suele tocar", async () => {
+    // Comprado cada 5 días (tickets con fecha) y la última hace 5: toca.
+    const id = crypto.randomUUID();
+    await page.request.post(`${BASE}/api/items`, { data: { id, name: "Huevos" } });
+    // Como lo haría «Pegar precios» con tickets atrasados: la compra cuenta el
+    // día del ticket, no hoy.
+    for (const ago of [20, 15, 10, 5]) {
+      const day = new Date(Date.now() - ago * 86400000).toISOString().slice(0, 10);
+      await page.request.patch(`${BASE}/api/items/${id}`, {
+        data: { done: 1, price: 200 + ago, price_label: "Huevos", price_at: day },
+      });
+    }
+    const tz = new Date().getTimezoneOffset();
+    const { patterns } = await (await page.request.get(`${BASE}/api/patterns?tz=${tz}`)).json();
+    if (patterns.huevos?.every !== 5) throw new Error(`patrón: ${JSON.stringify(patterns)}`);
+
+    await page.reload({ waitUntil: "networkidle" });
+    await page.getByRole("button", { name: s.review, exact: true }).click();
+    const due = page.getByTestId("review-due");
+    await due.getByRole("button", { name: s.reviewToggle("Huevos") }).waitFor();
+    await page.screenshot({ path: `${SHOTS}/${lang}-17-repaso-toca.png` });
+    // Tocarlo lo marca como que hace falta (y sale de «suele tocar»).
+    await due.getByRole("button", { name: s.reviewToggle("Huevos") }).click();
+    await page.waitForTimeout(800);
+    const it = (await (await page.request.get(`${BASE}/api/snapshot`)).json()).items.find((x) => x.id === id);
+    if (it.done) throw new Error("sigue tachado");
+    await page.getByRole("button", { name: s.reviewDone, exact: true }).click();
+    await page.request.delete(`${BASE}/api/items/${id}`);
+    await page.reload({ waitUntil: "networkidle" });
+  });
+
   await step("el refresco sin cambios no descarga nada (304)", async () => {
     const first = await page.request.get(`${BASE}/api/snapshot`);
     const etag = first.headers()["etag"];

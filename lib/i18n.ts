@@ -168,6 +168,9 @@ const es = {
   "review.hint": "Toca lo que haga falta",
   "review.count": "Hacen falta {n}",
   "review.done": "Listo",
+  "pattern.title": "Suele tocar",
+  "pattern.every": "cada ~{n} días · hace {since}",
+  "pattern.days": "suele ser {days}",
   "review.toggle": "{name}: hace falta",
 
   "shop.start": "🛒 En la tienda",
@@ -419,6 +422,9 @@ const ja: Record<Key, string> = {
   "review.hint": "必要なものをタップ",
   "review.count": "必要なもの {n}件",
   "review.done": "完了",
+  "pattern.title": "そろそろ買う時期",
+  "pattern.every": "約{n}日ごと・{since}日前",
+  "pattern.days": "いつもは{days}",
   "review.toggle": "{name}：必要",
 
   "shop.start": "🛒 買い物中",

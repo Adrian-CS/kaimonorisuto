@@ -218,6 +218,72 @@ export async function addStoreFromReceipt(
   ]);
 }
 
+/** Tachar y destachar seguidos (o deshacer) no cuenta como dos cosas. */
+const UNDO_EVENT_MS = 3 * 60 * 1000;
+/** Lo mismo dos veces en poco tiempo es la misma compra. */
+const SAME_EVENT_MS = 6 * 60 * 60 * 1000;
+
+/**
+ * Apunta que algo se ha comprado (`bought`) o que vuelve a hacer falta
+ * (`needed`), para los patrones del repaso. Con `at` (fecha de un ticket),
+ * en ese momento; si ya hay una compra ese día, no se repite.
+ */
+export async function recordItemEvent(
+  householdId: string,
+  name: string,
+  kind: "bought" | "needed",
+  at: number | null = null,
+) {
+  const db = await getDb();
+  const key = nameKey(name);
+  const t = now();
+  if (at === null && kind === "needed") {
+    // Destachar justo después de tachar: era un toque equivocado o un
+    // deshacer, así que esa compra no cuenta. (Al revés no: añadir algo y
+    // tacharlo enseguida en la tienda sí es una compra.)
+    const undo = await db
+      .prepare(
+        `SELECT id FROM item_events WHERE household_id = ? AND name_key = ? AND kind = 'bought' AND at > ?
+         ORDER BY at DESC LIMIT 1`,
+      )
+      .bind(householdId, key, t - UNDO_EVENT_MS)
+      .first<{ id: number }>();
+    if (undo) {
+      await db.prepare("DELETE FROM item_events WHERE id = ?").bind(undo.id).run();
+      return;
+    }
+  }
+  const when = at ?? t;
+  const window = at === null ? SAME_EVENT_MS : 12 * 60 * 60 * 1000;
+  const same = await db
+    .prepare(
+      `SELECT 1 FROM item_events WHERE household_id = ? AND name_key = ? AND kind = ?
+         AND at > ? AND at < ? LIMIT 1`,
+    )
+    .bind(householdId, key, kind, when - window, when + window)
+    .first();
+  if (same) return;
+  await db
+    .prepare("INSERT INTO item_events (household_id, name_key, kind, at) VALUES (?, ?, ?, ?)")
+    .bind(householdId, key, kind, when)
+    .run();
+}
+
+/** Fechas de compra de los últimos 6 meses, por nombre. */
+export async function purchaseDates(householdId: string): Promise<Map<string, number[]>> {
+  const db = await getDb();
+  const { results } = await db
+    .prepare(
+      `SELECT name_key, at FROM item_events
+       WHERE household_id = ? AND kind = 'bought' AND at > ? ORDER BY at`,
+    )
+    .bind(householdId, now() - 183 * 86400000)
+    .all<{ name_key: string; at: number }>();
+  const out = new Map<string, number[]>();
+  for (const r of results ?? []) out.set(r.name_key, [...(out.get(r.name_key) ?? []), r.at]);
+  return out;
+}
+
 /** Cuántas compras recientes cuentan para la mediana. */
 const STATS_WINDOW = 10;
 /** Corregir un precio enseguida no cuenta como otra compra. */

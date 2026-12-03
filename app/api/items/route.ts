@@ -1,7 +1,7 @@
 import { requireMe } from "@/lib/auth";
 import { clientId, fail, handler, json, opt } from "@/lib/api";
 import { getDb, newId, now } from "@/lib/db";
-import { ensureCategory, ownPhotoKey, recallPrice, storeIdsFromBody } from "@/lib/queries";
+import { ensureCategory, ownPhotoKey, recallPrice, recordItemEvent, storeIdsFromBody } from "@/lib/queries";
 import { notifyHousehold } from "@/lib/notify";
 import { sweepOrphanPhotos } from "@/lib/photos";
 
@@ -64,6 +64,9 @@ export const POST = handler(async (req: Request) => {
       t,
     )
     .run();
+
+  // Añadir a la lista es que hace falta (para los patrones del repaso).
+  await recordItemEvent(me.householdId, name, "needed");
 
   // Solo avisa si quien añade lo ha pedido expresamente.
   if (body.notify === true) {

@@ -9,6 +9,7 @@ import {
   ensureCategory,
   ownPhotoKey,
   recordPrice,
+  recordItemEvent,
   recordPurchase,
   rememberPrice,
   parseIds,
@@ -91,6 +92,15 @@ export const PATCH = handler(async (req: Request, ctx: Ctx) => {
           .first<{ photo_key: string | null }>()
       : null;
 
+  // Para los patrones del repaso: si de verdad cambia de tachado a no.
+  const wasDone =
+    "done" in body
+      ? await db
+          .prepare("SELECT done FROM items WHERE id = ? AND household_id = ?")
+          .bind(id, me.householdId)
+          .first<{ done: number }>()
+      : null;
+
   const res = await db
     .prepare(
       `UPDATE items SET ${sets.join(", ")} WHERE id = ? AND household_id = ?`,
@@ -109,6 +119,15 @@ export const PATCH = handler(async (req: Request, ctx: Ctx) => {
 
   // Comprado: entra (o se actualiza) en el histórico de frecuentes.
   if ("done" in body && body.done) await recordPurchase(me.householdId, id);
+  // Y en los patrones: comprado, o vuelve a hacer falta. Si viene de un
+  // ticket con fecha, la compra cuenta ese día (más abajo).
+  if (wasDone && Boolean(wasDone.done) !== Boolean(body.done) && !receiptDate(body.price_at)) {
+    const row = await db
+      .prepare("SELECT name FROM items WHERE id = ?")
+      .bind(id)
+      .first<{ name: string }>();
+    if (row) await recordItemEvent(me.householdId, row.name, body.done ? "bought" : "needed");
+  }
 
   if (before?.photo_key && before.photo_key !== ownPhotoKey(me.householdId, body.photo_key))
     await deletePhotoIfUnused(me.householdId, before.photo_key);
@@ -138,6 +157,9 @@ export const PATCH = handler(async (req: Request, ctx: Ctx) => {
       );
       // Un ticket atrasado no pisa el precio que se sugiere la próxima vez.
       if (newest) await rememberPrice(me.householdId, row.name, store, price);
+      // Un ticket es una compra: cuenta para los patrones el día del ticket.
+      if (typeof body.price_label === "string")
+        await recordItemEvent(me.householdId, row.name, "bought", receiptDate(body.price_at) ?? now());
       // Comprado en esa tienda: queda como una de las suyas.
       if (fromReceipt) await addStoreFromReceipt(me.householdId, id, row.name, fromReceipt);
     }

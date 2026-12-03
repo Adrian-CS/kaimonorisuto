@@ -12,6 +12,7 @@ import { dropPushSubscription } from "./PushSettings";
 import { formatMoney, nameKey, type Currency } from "@/lib/money";
 import { errorText, type Key } from "@/lib/i18n";
 import { sameName } from "@/lib/names";
+import type { Pattern } from "@/lib/patterns";
 import {
   Outbox,
   forgetLocalData,
@@ -147,6 +148,20 @@ export default function ListView({ initial }: { initial: Snapshot }) {
   const [selecting, setSelecting] = useState(false);
   // Repaso: todo como fichas compactas para ver de un vistazo qué hace falta.
   const [reviewing, setReviewing] = useState(false);
+  // Lo que suele tocar hoy (por nombre), para resaltarlo en el repaso. Se pide
+  // al entrar; sin conexión no hay y el repaso se ve como siempre.
+  const [patterns, setPatterns] = useState<Record<string, Pattern>>({});
+  useEffect(() => {
+    if (!reviewing) return;
+    let live = true;
+    fetch(`/api/patterns?tz=${new Date().getTimezoneOffset()}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : { patterns: {} }))
+      .then((d: { patterns: Record<string, Pattern> }) => live && setPatterns(d.patterns))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [reviewing]);
 
   // Deshacer: el último cambio se puede revertir durante unos segundos.
   const [toast, setToast] = useState<{ msg: string; undo: () => void } | null>(null);
@@ -1089,6 +1104,21 @@ export default function ListView({ initial }: { initial: Snapshot }) {
   const shopStore = stores.find((s) => s.id === shopId) ?? null;
   const shopPending = items.filter((i) => !i.done && inShop(i, shopStore?.id));
 
+  /** Lo que suele tocar y está tachado: lo que conviene mirar en el repaso. */
+  const dueOf = (it: Item) => (it.done ? patterns[nameKey(it.name)] : undefined);
+  const weekdayName = (d: number) =>
+    new Intl.DateTimeFormat(lang, { weekday: "short", timeZone: "UTC" }).format(
+      new Date(Date.UTC(2026, 10, 1 + d, 12)), // el 1 de noviembre de 2026 fue domingo
+    );
+  const dueText = (p: Pattern) =>
+    [
+      p.every && t("pattern.every", { n: p.every, since: p.since }),
+      p.weekdays && t("pattern.days", { days: p.weekdays.map(weekdayName).join("・") }),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  const dueItems = reviewing ? items.filter((it) => dueOf(it)) : [];
+
   // Repaso: todos los artículos por categoría, cada grupo en su orden manual.
   const reviewGroups = (() => {
     if (!reviewing) return [];
@@ -1659,6 +1689,30 @@ export default function ListView({ initial }: { initial: Snapshot }) {
         // Repaso: todo como fichas, por categorías en el orden de Ajustes.
         // Iluminado = hace falta (pendiente). Tocar alterna, con deshacer.
         <div className="flex flex-col gap-4 px-4 pt-3 pb-28">
+          {dueItems.length > 0 && (
+            // Lo que suele tocar por estas fechas y está tachado: arriba, para
+            // no tener que buscarlo. Tocar lo marca como que hace falta.
+            <section data-testid="review-due">
+              <h2 className="mb-1.5 text-xs font-medium tracking-wide text-warm uppercase">
+                ✨ {t("pattern.title")}
+              </h2>
+              <div className="flex flex-wrap gap-1.5">
+                {dueItems.map((it) => (
+                  <button
+                    key={it.id}
+                    type="button"
+                    aria-pressed={false}
+                    aria-label={t("review.toggle", { name: it.name })}
+                    onClick={() => toggleDone(it)}
+                    className="flex flex-col items-start rounded-xl border border-warm/70 bg-warm/10 px-3 py-1.5 text-left"
+                  >
+                    <span className="text-[15px]">{it.name}</span>
+                    <span className="text-[11px] text-warm">{dueText(dueOf(it)!)}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
           {reviewGroups.map((g) => (
             <section key={g.key}>
               <h2 className="mb-1.5 text-xs font-medium tracking-wide text-muted uppercase">
@@ -1673,11 +1727,14 @@ export default function ListView({ initial }: { initial: Snapshot }) {
                     aria-label={t("review.toggle", { name: it.name })}
                     onClick={() => toggleDone(it)}
                     className={`rounded-xl border px-3 py-1.5 text-[15px] ${
-                      it.done
-                        ? "border-border bg-surface text-text"
-                        : "border-accent bg-accent/20 text-accent"
+                      !it.done
+                        ? "border-accent bg-accent/20 text-accent"
+                        : dueOf(it)
+                          ? "border-warm/70 bg-warm/10 text-text"
+                          : "border-border bg-surface text-text"
                     }`}
                   >
+                    {dueOf(it) && "✨ "}
                     {it.name}
                   </button>
                 ))}
