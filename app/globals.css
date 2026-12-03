@@ -9,6 +9,8 @@
   --muted: #9b9ba6;
   --accent: #4a9eff;
   --danger: #ff5a5a;
+  /* Lo que «suele tocar» en el repaso. */
+  --warm: #f5b14a;
   color-scheme: dark;
 }
 
@@ -21,6 +23,7 @@
   --color-muted: var(--muted);
   --color-accent: var(--accent);
   --color-danger: var(--danger);
+  --color-warm: var(--warm);
 }
 
 html,
