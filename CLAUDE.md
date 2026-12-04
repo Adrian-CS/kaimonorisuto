@@ -1,6 +1,6 @@
 # Lista de la compra (kaimonorisuto)
 
-PWA de lista de la compra compartida (es/ja): Next.js en Cloudflare Workers
+PWA de lista de la compra compartida (es/ja/en): Next.js en Cloudflare Workers
 (OpenNext), D1 y R2. Ver README.md para la arquitectura y el despliegue.
 
 - Desplegar = push a `main` (el workflow pasa el e2e y luego despliega y

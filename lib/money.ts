@@ -17,7 +17,7 @@ export function isCurrency(v: unknown): v is Currency {
 }
 
 function locale(lang: Lang) {
-  return lang === "ja" ? "ja-JP" : "es-ES";
+  return lang === "ja" ? "ja-JP" : lang === "en" ? "en-US" : "es-ES";
 }
 
 /** 1200 (JPY) -> "￥1,200"  ·  1250 (EUR) -> "12,50 €" */

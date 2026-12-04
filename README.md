@@ -1,7 +1,7 @@
 # 🥕 Lista de la compra / 買い物リスト
 
-Lista de la compra compartida, pensada para el móvil y **bilingüe
-español/japonés**. Cada artículo puede llevar una **foto** (para reconocer la
+Lista de la compra compartida, pensada para el móvil, en **español, japonés e
+inglés**. Cada artículo puede llevar una **foto** (para reconocer la
 marca en la tienda) y un **supermercado**, y la lista se agrupa por tienda o por
 categoría.
 
@@ -47,7 +47,7 @@ decenas de miles dentro del tramo gratuito.
 
 ## Idiomas
 
-- Diccionario único en `lib/i18n.ts` (`es` y `ja`); no hay literales sueltos en
+- Diccionario único en `lib/i18n.ts` (`es`, `ja` y `en`); no hay literales sueltos en
   los componentes, y la API devuelve **códigos** de error (`bad_credentials`,
   `email_taken`…) que el cliente traduce.
 - El idioma se elige solo: el servidor lee el `Accept-Language` del navegador
@@ -57,9 +57,10 @@ decenas de miles dentro del tramo gratuito.
   el cliente en el primer render.
 - Se puede cambiar a mano en **Ajustes → Idioma** y en la pantalla de login. Es
   una preferencia por persona/dispositivo, no de la lista: tú en español y ella
-  en japonés sobre los mismos datos.
-- Añadir un tercer idioma = añadir una clave más en `lib/i18n.ts`; TypeScript se
-  queja si falta alguna cadena.
+  en japonés sobre los mismos datos. Si el navegador no está en ninguno de los
+  tres, sale en español.
+- Añadir otro idioma = añadir un diccionario más en `lib/i18n.ts` (TypeScript se
+  queja si falta alguna cadena) y sus etiquetas en `S` de `e2e.mjs`.
 
 ## Estructura
 
@@ -88,7 +89,7 @@ components/
   PhotoViewer.tsx          foto a pantalla completa con zoom
   I18n.tsx                 contexto de idioma + selector
 lib/
-  i18n.ts                  diccionario es/ja
+  i18n.ts                  diccionario es/ja/en
   auth.ts                  PBKDF2 + sesiones en cookie
   db.ts, queries.ts, image.ts, api.ts, types.ts
   lang.ts                  idioma de la petición (cookie o Accept-Language)
@@ -525,7 +526,7 @@ Workers, pasada esa cuota las llamadas fallan sin coste.
 
 ## Tests end-to-end
 
-`e2e.mjs` recorre con Playwright el flujo completo **en los dos idiomas** (unos
+`e2e.mjs` recorre con Playwright el flujo completo **en los tres idiomas** (unos
 45 pasos en cada uno): detección de idioma por `Accept-Language`, registro, alta de
 artículos, marcar comprado, supermercados y categorías, subida y servido de la
 foto desde R2 (y su limpieza), visor de fotos, precio y totales, precio recordado

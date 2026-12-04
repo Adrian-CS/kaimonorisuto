@@ -98,6 +98,9 @@ const S = {
     priceShown: "1234 ¥",
     alreadyIn: "Ya está en la lista",
     priceEur: "12,34 €",
+    langOtherCode: "ja",
+    langSelf: "Español",
+    badCredentials: "Email o contraseña incorrectos",
   },
   ja: {
     accept: "ja-JP,ja;q=0.9",
@@ -176,6 +179,90 @@ const S = {
     priceShown: "￥1,234",
     alreadyIn: "もうリストにあります",
     priceEur: "€12.34",
+    langOtherCode: "es",
+    langSelf: "日本語",
+    badCredentials: "メールアドレスかパスワードが違います",
+  },
+  en: {
+    accept: "en-US,en;q=0.9",
+    tabNew: "New list",
+    tabJoin: "Join",
+    name: "Your name",
+    household: "Household name (optional)",
+    invite: "Invite code",
+    email: "Email",
+    password: "Password",
+    submitNew: "Create list",
+    submitJoin: "Join the list",
+    add: "Add item…",
+    settings: "Settings",
+    storeName: "Store name",
+    alsoIn: (n) => `also at ${n}`,
+    shopStart: "🛒 At the store",
+    undo: "Undo",
+    receiptOpen: "🧾 Paste prices",
+    receiptReview: "Check prices",
+    receiptSave: /^Save \d+ prices$/,
+    copyList: "Copy my list",
+    copied: "List copied",
+    receiptItem: (n) => `Item for ${n}`,
+    receiptAddNew: "+ Add to the list (already bought)",
+    receiptSearch: "Search the list…",
+    review: "Review",
+    reviewDone: "Done",
+    reviewToggle: (n) => `${n}: needed`,
+    shopExit: "Exit",
+    inCart: "In the cart",
+    shopUnassign: (n) => `Remove ${n} from them`,
+    frequent: "The usual",
+    frequentPick: (n) => `Pick ${n}`,
+    frequentAdd: /^Add \(/,
+    frequentForget: (n) => `Forget ${n}`,
+    enlarge: "View photo",
+    viewer: "Item photo",
+    categoryName: "Category name",
+    selectStart: "Select",
+    selectDone: "Done",
+    selectToggle: (n) => `Select ${n}`,
+    setCategory: "Set category…",
+    setStore: "Set store…",
+    categoryB: "Drinks",
+    addBtn: "Add",
+    close: "Close",
+    delete: "Delete",
+    editItem: (n) => `Edit ${n}`,
+    showExtra: "+ Price, quantity, category and note",
+    qty: "Quantity (2, 500 g, 1 pack…)",
+    category: "Category",
+    note: "Note (the one with the blue cap…)",
+    save: "Save",
+    groupStore: "Store",
+    groupCategory: "Category",
+    noStore: "No store",
+    hideDone: "Hide bought",
+    onlyPending: "To buy only",
+    clearDone: /Delete bought items/,
+    langOther: "Español",
+    langOtherCode: "es",
+    langSelf: "English",
+    qtyValue: "2 jars",
+    categoryValue: "Breakfast",
+    noteValue: "The big one, not the light hazelnut one",
+    storeA: "Tesco",
+    storeB: "Seiyu",
+    price: "Approximate price",
+    showExtraLabel: "+ Price, quantity, category and note",
+    bellOff: "Add quietly",
+    bellOn: "Notify when adding",
+    notifyItem: "Notify the other person",
+    notifyNoOthers: "Nobody has notifications turned on.",
+    releaseToNotify: "Release to notify",
+    dragHandle: (n) => `Move ${n}`,
+    notifications: "Notifications",
+    priceShown: "¥1,234",
+    alreadyIn: "Already on the list",
+    priceEur: "€12.34",
+    badCredentials: "Wrong email or password",
   },
 };
 
@@ -191,7 +278,7 @@ async function main() {
     fs.existsSync(fixed) ? { executablePath: fixed } : {},
   );
 
-  for (const lang of ["es", "ja"]) {
+  for (const lang of ["es", "ja", "en"]) {
     console.log(`\n=== ${lang} ===`);
     await run(browser, lang, S[lang]);
   }
@@ -209,7 +296,7 @@ async function run(browser, lang, s) {
   const ctx = await browser.newContext({
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,
-    locale: lang === "ja" ? "ja-JP" : "es-ES",
+    locale: { es: "es-ES", ja: "ja-JP", en: "en-US" }[lang],
     extraHTTPHeaders: { "Accept-Language": s.accept },
   });
   ctx.setDefaultTimeout(8000);
@@ -774,12 +861,12 @@ async function run(browser, lang, s) {
   await step("cambiar de idioma desde ajustes", async () => {
     await page.getByRole("button", { name: s.langOther }).click();
     await page.waitForTimeout(1200);
-    const other = lang === "es" ? "ja" : "es";
+    const other = s.langOtherCode;
     const htmlLang = await page.getAttribute("html", "lang");
     if (htmlLang !== other) throw new Error(`<html lang> = ${htmlLang}`);
     await page.waitForSelector(`text=${S[other].settings}`);
     // vuelve al idioma original
-    await page.getByRole("button", { name: S[other].langOther }).click();
+    await page.getByRole("button", { name: s.langSelf, exact: true }).click();
     await page.waitForTimeout(1200);
     await page.getByRole("button", { name: s.close, exact: true }).click();
   });
@@ -858,10 +945,7 @@ async function run(browser, lang, s) {
     await p5.getByRole("button", { name: S[lang].tabLogin ?? "" }).count();
     await p5.locator("form button").click();
     const msg = await p5.locator("p.text-danger").textContent({ timeout: 10000 });
-    const expected =
-      lang === "es"
-        ? "Email o contraseña incorrectos"
-        : "メールアドレスかパスワードが違います";
+    const expected = s.badCredentials;
     if (msg?.trim() !== expected) throw new Error(`mensaje: ${msg}`);
     await c5.close();
   });
