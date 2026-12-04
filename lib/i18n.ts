@@ -1,4 +1,4 @@
-export const LANGS = ["es", "ja"] as const;
+export const LANGS = ["es", "ja", "en"] as const;
 export type Lang = (typeof LANGS)[number];
 export const DEFAULT_LANG: Lang = "es";
 export const LANG_COOKIE = "idioma";
@@ -6,6 +6,7 @@ export const LANG_COOKIE = "idioma";
 export const LANG_NAMES: Record<Lang, string> = {
   es: "Español",
   ja: "日本語",
+  en: "English",
 };
 
 const es = {
@@ -516,7 +517,258 @@ const ja: Record<Key, string> = {
   "error.too_many_attempts": "失敗が多すぎます。15分ほど待ってから、もう一度お試しください。",
 };
 
-const DICTS: Record<Lang, Record<Key, string>> = { es, ja };
+const en: Record<Key, string> = {
+  "app.title": "Shopping list",
+  "app.subtitle": "Shared, with photos and stores.",
+
+  "auth.tab.login": "Sign in",
+  "auth.tab.new": "New list",
+  "auth.tab.join": "Join",
+  "auth.name": "Your name",
+  "auth.householdName": "Household name (optional)",
+  "auth.inviteCode": "Invite code",
+  "auth.email": "Email",
+  "auth.password": "Password",
+  "auth.submit.login": "Sign in",
+  "auth.submit.new": "Create list",
+  "auth.submit.join": "Join the list",
+  "auth.defaultHousehold": "{name}'s home",
+
+  "list.counts": "{pending} to buy · {total} in total",
+  "list.add": "Add item…",
+  "list.addAria": "Add item",
+  "list.search": "Search…",
+  "list.empty": "The list is empty. Add the first thing above.",
+  "list.hideDone": "Hide bought",
+  "list.onlyPending": "To buy only",
+  "group.store": "Store",
+  "group.category": "Category",
+  "group.none": "No grouping",
+  "store.none": "No store",
+  "category.none": "No category",
+
+  "item.editAria": "Edit {name}",
+  "item.edit": "Edit item",
+  "item.name": "Name",
+  "item.photoHelp": "Add a photo of the brand to spot it in the store.",
+  "item.photoRemove": "Remove photo",
+  "photo.camera": "Camera",
+  "photo.album": "Album",
+  "photo.enlarge": "View photo",
+  "photo.viewer": "Item photo",
+  "item.uploading": "Uploading…",
+  "item.notify": "Notify the other person",
+  "item.notifySent": "Notification sent",
+  "item.notifyNoOthers": "Nobody has notifications turned on.",
+  "item.notifyTooSoon": "You already sent this a moment ago.",
+  "item.notifyFailed": "Couldn't send the notification.",
+  "item.showExtra": "+ Price, quantity, category and note",
+  "item.qty": "Quantity (2, 500 g, 1 pack…)",
+  "item.category": "Category",
+  "item.note": "Note (the one with the blue cap…)",
+  "item.deleteConfirm": "Delete “{name}”?",
+
+  "store.promptNew": "Store name",
+  "store.promptRename": "New name",
+  "store.deleteConfirm": "Delete “{name}”?",
+
+  "settings.title": "Settings",
+  "settings.stores": "Stores",
+  "settings.storesHelp": "The order of this list is the order your shopping is grouped in.",
+  "settings.storesEmpty": "None yet.",
+  "settings.moveUp": "Move up",
+  "settings.moveDown": "Move down",
+  "settings.rename": "Rename",
+  "settings.share": "Share",
+  "settings.shareHelp": "Whoever signs up with this code will see and edit the same list.",
+  "settings.copied": "Copied!",
+  "settings.clearDone": "Delete bought items ({n})",
+  "settings.clearDoneConfirm": "Delete {n} bought items?",
+  "settings.logout": "Sign out ({name})",
+  "settings.language": "Language",
+
+  "common.add": "Add",
+  "common.save": "Save",
+  "common.delete": "Delete",
+  "common.close": "Close",
+
+  "item.price": "Approximate price",
+  "item.priceSuggest": "Use {price}",
+  "list.total": "Total ~{amount}",
+  "list.groupTotal": "~{amount}",
+
+  "settings.currency": "Currency",
+  "settings.notifications": "Notifications",
+  "settings.notifyHelp":
+    "Nothing is notified by default. When you add something, tap the bell if you want the other person to get a notification.",
+  "settings.notifyOn": "Turn on for this device",
+  "settings.notifyOff": "Turn off for this device",
+  "settings.notifyTest": "Send a test",
+  "settings.notifyBlocked":
+    "Your browser is blocking notifications for this site. Allow them in the browser settings.",
+  "settings.notifyUnsupported":
+    "This browser doesn't support notifications. On iPhone, add the app to the home screen first.",
+  "settings.notifyDisabled":
+    "The server has no VAPID keys set up, so notifications are off.",
+  "settings.notifyOthers": "Other person's devices: {n}",
+  "settings.notifyNoOthers":
+    "Nobody else has them turned on yet, so for now nothing would arrive.",
+  "settings.notifySent": "Sent",
+  "settings.notifyFailed":
+    "Couldn't deliver it. Turn notifications off and on again on this device.",
+
+  "list.releaseToNotify": "Release to notify",
+  "list.notified": "Notified",
+  "bell.on": "Notify when adding",
+  "bell.off": "Add quietly",
+
+  "drag.handle": "Move {name}",
+
+  "price.medianOf": "Median of {n} purchases",
+  "price.summary": "Usually ≈{median} ({min} to {max}, {n} purchases)",
+  "price.once": "Bought once for {price}",
+  "price.byStore": "By store",
+  "price.byKind": "By type",
+  "price.purchases": "Purchases",
+  "price.times": "{n}×",
+  "price.more": "Show {n} more",
+  "price.historyOffline": "Offline: the history will show when you're back online.",
+  "receipt.addNew": "+ Add to the list (already bought)",
+  "receipt.addAs": "+ Add “{name}” (already bought)",
+
+  "settings.receipts": "Prices from receipts",
+  "settings.receiptsHelp":
+    "Send Claude a photo of the receipt and paste the text it gives you here. Before saving you'll see which price goes to each item.",
+  "receipt.open": "Paste prices",
+  "receipt.copyList": "Copy my list",
+  "receipt.copied": "List copied",
+  "receipt.title": "Paste prices",
+  "receipt.help": "One line per item, with the price at the end. It can start with “🧾 store date”.",
+  "receipt.review": "Check prices",
+  "receipt.store": "Receipt store",
+  "receipt.nothing": "I couldn't find any line with a price.",
+  "receipt.use": "Use {name}",
+  "receipt.price": "Price of {name}",
+  "receipt.item": "Item for {name}",
+  "receipt.search": "Search the list…",
+  "receipt.aiRead": "📷 Read receipt with AI",
+  "receipt.aiReading": "Reading the receipt…",
+  "receipt.aiLeft": "{n} free reads left today",
+  "receipt.aiDone": "Read with AI: check names and prices before saving.",
+  "receipt.aiMismatch": "Careful: the sum ({sum}) doesn't match the receipt subtotal ({printed}). Check the prices.",
+  "receipt.aiLimit": "No free reads left today. There will be more tomorrow; meanwhile you can paste the text.",
+  "receipt.aiFailed": "Couldn't read the receipt. Try another photo (straight and well lit) or paste the text.",
+  "receipt.noMatch": "Nothing with that name in the list",
+  "receipt.notInList": "— Not in the list —",
+  "receipt.skipped": "{n} lines without a price, skipped",
+  "receipt.back": "Back",
+  "receipt.save": "Save {n} prices",
+  "receipt.saved": "{n} prices saved",
+
+  "undo.action": "Undo",
+  "undo.need": "“{name}” is back on the list",
+  "list.alreadyIn": "Already on the list",
+  "undo.have": "“{name}” checked off",
+  "undo.deleted": "“{name}” deleted",
+  "undo.cleared": "{n} bought items deleted",
+  "review.start": "Review",
+  "review.hint": "Tap what you need",
+  "review.count": "{n} needed",
+  "review.done": "Done",
+  "pattern.title": "Probably due",
+  "pattern.every": "every ~{n} days · {since} days ago",
+  "pattern.days": "usually {days}",
+  "review.toggle": "{name}: needed",
+
+  "shop.start": "🛒 At the store",
+  "shop.pick": "Which store are you at?",
+  "shop.noStores": "Add your stores in Settings first.",
+  "shop.left": "{n} left",
+  "shop.exit": "Exit",
+  "shop.inCart": "In the cart",
+  "shop.done": "Got everything!",
+  "shop.exitTitle": "{n} not picked up",
+  "shop.exitHelp": "If {store} didn't have them, what should we do with them?",
+  "shop.keep": "Leave them as they are",
+  "shop.moveTo": "Move them to {store}",
+  "shop.unassign": "Remove {store} from them",
+
+  "frequent.title": "The usual",
+  "frequent.empty": "Nothing yet. What you mark as bought will show up here to add with one tap.",
+  "frequent.search": "Search what you've bought…",
+  "frequent.inList": "Already on the list",
+  "frequent.add": "Add ({n})",
+  "frequent.pick": "Pick {name}",
+  "frequent.forget": "Forget {name}",
+  "frequent.forgetConfirm": "Stop suggesting “{name}”?",
+  "suggest.aria": "Bought before",
+
+  "update.ready": "There's a new version of the app.",
+  "update.reload": "Update",
+  "sync.offline": "Offline. You can keep using the list: changes are sent when you're back online.",
+  "sync.pending": "{n} changes to send",
+  "sync.sending": "Sending {n} changes…",
+  "item.notifyQueued": "Offline: the notification will go out when you're back online.",
+  "list.notifyQueued": "Will notify when back online",
+  "photo.offline": "You can't add photos while offline.",
+  "category.mergeConfirm": "“{name}” already exists. Merge the two categories into one?",
+  "settings.logoutPending":
+    "There are {n} changes not sent yet. If you sign out now they'll be lost. Sign out anyway?",
+
+  "category.promptNew": "Category name",
+  "category.deleteConfirm": "Delete “{name}”? Its items will be left without a category.",
+  "category.new": "+ New category…",
+  "store.new": "+ New store…",
+  "store.alsoIn": "also at {names}",
+  "store.pick": "Stores to buy it at",
+  "settings.categories": "Categories",
+  "settings.categoriesHelp":
+    "Create them once and then pick one for each item. The order of this list is the order when grouping by category.",
+
+  "select.start": "Select",
+  "select.done": "Done",
+  "select.count": "{n} selected",
+  "select.all": "All",
+  "select.none": "None",
+  "select.setCategory": "Set category…",
+  "select.setStore": "Set store…",
+  "select.applied": "Changed {n} items",
+  "select.toggle": "Select {name}",
+  "select.group": "Select all {name}",
+
+  "push.title": "🥕 Shopping list",
+  "push.body": "{name} added {item}",
+  "push.ping": "{name} reminds you: {item}",
+  "push.bought": "{name} bought {item}",
+  "push.back": "{name} put {item} back on the list",
+  "push.test": "Notifications are working.",
+
+  "error.name_required": "Name is missing",
+  "error.email_invalid": "Invalid email",
+  "error.password_short": "The password must be at least 8 characters",
+  "error.email_taken": "That email is already registered",
+  "error.invalid_code": "Invalid invite code",
+  "error.bad_credentials": "Wrong email or password",
+  "error.missing_fields": "Some fields are missing",
+  "error.item_name_required": "The item needs a name",
+  "error.store_name_required": "The store needs a name",
+  "error.category_name_required": "The category needs a name",
+  "error.category_exists": "There's already a category with that name",
+  "error.not_found": "Not found",
+  "error.nothing_to_update": "Nothing to update",
+  "error.unauthorized": "You've been signed out",
+  "error.server_error": "Server error",
+  "error.photo_missing": "The file is missing",
+  "error.photo_type": "Image format not supported",
+  "error.photo_large": "The image is too large",
+  "error.upload_failed": "Couldn't upload the photo",
+  "error.price_invalid": "Invalid price",
+  "error.unknown": "Something went wrong",
+  "error.offline": "Offline. You need internet to sign in.",
+  "error.too_many_attempts": "Too many failed attempts. Wait a quarter of an hour and try again.",
+};
+
+const DICTS: Record<Lang, Record<Key, string>> = { es, ja, en };
 
 export type T = (key: Key, params?: Record<string, string | number>) => string;
 
@@ -556,6 +808,7 @@ export function pickLang(acceptLanguage: string | null): Lang {
   for (const { tag } of ranked) {
     if (tag.startsWith("ja")) return "ja";
     if (tag.startsWith("es")) return "es";
+    if (tag.startsWith("en")) return "en";
   }
   return DEFAULT_LANG;
 }
