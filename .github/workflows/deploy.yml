@@ -63,7 +63,7 @@ jobs:
       # también la API de notificaciones.
       - name: Preparar entorno local
         run: |
-          { node scripts/vapid.mjs | grep '^VAPID_'; echo "VAPID_SUBJECT=mailto:e2e@example.com"; } > .dev.vars
+          { node scripts/vapid.mjs | grep '^VAPID_'; echo "VAPID_SUBJECT=mailto:e2e@example.com"; echo "SIGNUP_CODE=e2e-signup"; } > .dev.vars
           npm run db:local
           npx opennextjs-cloudflare build
 

@@ -1,11 +1,16 @@
 import { requireMe } from "@/lib/auth";
 import { fail, handler, json } from "@/lib/api";
-import { PHOTO_PREFIX, getEnv, newId } from "@/lib/db";
+import { PHOTO_PREFIX, getDb, getEnv, newId } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
 const MAX_BYTES = 3 * 1024 * 1024; // el cliente ya comprime; esto es el tope duro
 const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp"]);
+/**
+ * Fotos por casa y día. Una casa normal sube unas pocas; el tope solo frena a
+ * quien automatice la subida (40 × 3 MB como mucho al día por casa).
+ */
+const DAILY_LIMIT = 40;
 
 export const POST = handler(async (req: Request) => {
   const me = await requireMe();
@@ -21,6 +26,18 @@ export const POST = handler(async (req: Request) => {
   const bytes = await file.arrayBuffer();
   const type = sniffImage(new Uint8Array(bytes.slice(0, 12)));
   if (!type || !ALLOWED.has(type)) return fail("photo_type");
+
+  // Se cuenta antes de subir: si dos subidas llegan a la vez, ninguna pasa del tope.
+  const day = new Date().toISOString().slice(0, 10);
+  const used = await (await getDb())
+    .prepare(
+      `INSERT INTO photo_usage (household_id, day, count) VALUES (?, ?, 1)
+       ON CONFLICT (household_id, day) DO UPDATE SET count = count + 1
+       RETURNING count`,
+    )
+    .bind(me.householdId, day)
+    .first<{ count: number }>();
+  if ((used?.count ?? 0) > DAILY_LIMIT) return fail("photo_daily_limit", 429);
 
   const ext = type === "image/png" ? "png" : type === "image/webp" ? "webp" : "jpg";
   const key = `${PHOTO_PREFIX}/${me.householdId}/${newId()}.${ext}`;

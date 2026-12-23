@@ -16,6 +16,7 @@ export default function AuthForm() {
   const [password, setPassword] = useState("");
   const [householdName, setHouseholdName] = useState("");
   const [inviteCode, setInviteCode] = useState("");
+  const [signupCode, setSignupCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -34,6 +35,7 @@ export default function AuthForm() {
               name,
               email,
               password,
+              signupCode,
               householdName:
                 householdName.trim() ||
                 t("auth.defaultHousehold", { name: name.trim() }),
@@ -115,6 +117,16 @@ export default function AuthForm() {
             placeholder={t("auth.householdName")}
             value={householdName}
             onChange={(e) => setHouseholdName(e.target.value)}
+          />
+        )}
+        {mode === "new" && (
+          <input
+            className="field"
+            placeholder={t("auth.signupCode")}
+            value={signupCode}
+            onChange={(e) => setSignupCode(e.target.value)}
+            autoComplete="off"
+            required
           />
         )}
         {mode === "join" && (

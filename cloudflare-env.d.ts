@@ -12,6 +12,8 @@ declare global {
       VAPID_PUBLIC_KEY?: string;
       VAPID_PRIVATE_KEY?: string;
       VAPID_SUBJECT?: string;
+      /** Código para crear listas nuevas (secret). Sin él no se pueden crear listas, solo unirse a una. */
+      SIGNUP_CODE?: string;
     }
   }
 

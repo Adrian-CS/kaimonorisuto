@@ -14,6 +14,7 @@ export const LIMITS = {
   email: 10, // por cuenta: protege una cuenta concreta
   ip: 30, // por IP: frena a quien va probando muchas cuentas
   code: 20, // códigos de invitación inválidos por IP
+  signup: 10, // códigos de alta inválidos por IP
 } as const;
 
 export function clientIp(req: Request) {

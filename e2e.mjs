@@ -3,6 +3,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+// Tiene que coincidir con SIGNUP_CODE de .dev.vars (el workflow lo pone).
+const SIGNUP_CODE = process.env.SIGNUP_CODE ?? "e2e-signup";
 const TMP = path.join(os.tmpdir(), "lista-compra-e2e");
 const SHOTS = path.join(TMP, "shots");
 const MARCA = path.join(TMP, "marca.png");
@@ -28,6 +30,7 @@ const S = {
     name: "Tu nombre",
     household: "Nombre de la casa (opcional)",
     invite: "Código de invitación",
+    signup: "Código de alta",
     email: "Email",
     password: "Contraseña",
     submitNew: "Crear lista",
@@ -109,6 +112,7 @@ const S = {
     name: "お名前",
     household: "リストの名前（任意）",
     invite: "招待コード",
+    signup: "登録コード",
     email: "メールアドレス",
     password: "パスワード",
     submitNew: "リストを作る",
@@ -190,6 +194,7 @@ const S = {
     name: "Your name",
     household: "Household name (optional)",
     invite: "Invite code",
+    signup: "Sign-up code",
     email: "Email",
     password: "Password",
     submitNew: "Create list",
@@ -351,6 +356,7 @@ async function run(browser, lang, s) {
     await page.getByRole("button", { name: s.tabNew }).first().click();
     await page.getByPlaceholder(s.name).fill("Adrian");
     await page.getByPlaceholder(s.household).fill("Nerima");
+    await page.getByPlaceholder(s.signup).fill(SIGNUP_CODE);
     await page.getByPlaceholder(s.email).fill(`a+${lang}${stamp}@test.com`);
     await page.getByPlaceholder(s.password).fill("contrasena123");
     await page.getByRole("button", { name: s.submitNew }).last().click();
@@ -907,6 +913,7 @@ async function run(browser, lang, s) {
     await p3.goto(`${BASE}/login`, { waitUntil: "networkidle" });
     await p3.getByRole("button", { name: s.tabNew }).first().click();
     await p3.getByPlaceholder(s.name).fill("Otro");
+    await p3.getByPlaceholder(s.signup).fill(SIGNUP_CODE);
     await p3.getByPlaceholder(s.email).fill(`o+${lang}${stamp}@test.com`);
     await p3.getByPlaceholder(s.password).fill("contrasena123");
     await p3.getByRole("button", { name: s.submitNew }).last().click();

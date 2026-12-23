@@ -1,6 +1,6 @@
 import { createSession, hashPassword } from "@/lib/auth";
 import { fail, handler, json } from "@/lib/api";
-import { getDb, newCode, newId, now } from "@/lib/db";
+import { getDb, getEnv, newCode, newId, now } from "@/lib/db";
 import { clientIp, isBlocked, recordFailure } from "@/lib/ratelimit";
 
 export const POST = handler(async (req: Request) => {
@@ -9,6 +9,7 @@ export const POST = handler(async (req: Request) => {
     email?: string;
     password?: string;
     inviteCode?: string;
+    signupCode?: string;
     householdName?: string;
   };
 
@@ -51,6 +52,18 @@ export const POST = handler(async (req: Request) => {
     }
     householdId = h.id;
   } else {
+    // Crear una lista nueva exige el código de alta (secret SIGNUP_CODE). Sin
+    // él cualquiera que diera con la URL podría abrir cuentas y llenar R2 de
+    // fotos o gastar la cuota de IA. Sin el secret configurado, nadie crea
+    // listas nuevas (unirse con un código de invitación sigue funcionando).
+    const expected = (await getEnv()).SIGNUP_CODE?.trim();
+    if (!expected) return fail("signup_closed", 403);
+    const ipKey: Parameters<typeof isBlocked>[0] = [["signup", clientIp(req)]];
+    if (await isBlocked(ipKey)) return fail("too_many_attempts", 429);
+    if (!(await sameText(body.signupCode?.trim() ?? "", expected))) {
+      await recordFailure(ipKey);
+      return fail("invalid_signup_code");
+    }
     householdId = newId();
     const householdName = body.householdName?.trim() || `Casa de ${name}`;
     stmts.push(
@@ -80,3 +93,13 @@ export const POST = handler(async (req: Request) => {
   await createSession(userId);
   return json({ ok: true });
 });
+
+/** Compara sin cortocircuitar en el primer carácter distinto. */
+async function sameText(a: string, b: string): Promise<boolean> {
+  const hash = async (x: string) =>
+    new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(x)));
+  const [ha, hb] = await Promise.all([hash(a), hash(b)]);
+  let diff = 0;
+  for (let i = 0; i < ha.length; i++) diff |= ha[i] ^ hb[i];
+  return diff === 0;
+}

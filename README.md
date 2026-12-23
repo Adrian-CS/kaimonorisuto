@@ -210,7 +210,18 @@ npx wrangler secret put VAPID_PRIVATE_KEY
 npx wrangler secret put VAPID_SUBJECT     # mailto:tu@email
 ```
 
-Las mismas tres líneas en un fichero `.dev.vars` para probarlo en local. Si no
+**Código de alta** (obligatorio para crear listas nuevas; quien se une a una
+lista existente solo necesita el código de invitación de esa lista):
+
+```bash
+npx wrangler secret put SIGNUP_CODE
+```
+
+Sin este secret nadie puede crear listas nuevas (las que ya existen siguen
+funcionando). En local, `SIGNUP_CODE=e2e-signup` en `.dev.vars`, que es lo que
+usa `e2e.mjs`.
+
+Las mismas tres líneas de VAPID en un fichero `.dev.vars` para probarlo en local. Si no
 están configuradas, la app funciona igual y la sección de notificaciones dice
 que están apagadas.
 
