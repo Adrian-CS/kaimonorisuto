@@ -3,6 +3,7 @@ import type { Me } from "@/lib/types";
 import { fail, handler, json } from "@/lib/api";
 import { getDb, getEnv } from "@/lib/db";
 import {
+  AI_DAILY_ATTEMPTS,
   AI_DAILY_LIMIT,
   VISION_MODELS,
   buildPrompt,
@@ -107,6 +108,17 @@ export const POST = handler(async (req: Request) => {
       console.error("ai_log", err);
     }
   };
+
+  // Cada intento cuenta, salga bien o no, antes de llamar a ningún modelo.
+  const tried = await db
+    .prepare(
+      `INSERT INTO ai_usage (user_id, day, count, attempts) VALUES (?, ?, 0, 1)
+       ON CONFLICT (user_id, day) DO UPDATE SET attempts = attempts + 1
+       RETURNING attempts`,
+    )
+    .bind(me.userId, today())
+    .first<{ attempts: number }>();
+  if ((tried?.attempts ?? 0) > AI_DAILY_ATTEMPTS) return fail("ai_daily_limit", 429);
 
   const ai = (await getEnv()).AI!;
   let lastError: unknown = null;

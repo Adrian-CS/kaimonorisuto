@@ -18,6 +18,8 @@ export const VISION_MODELS = [
 
 /** Tope de tickets al día por persona: muy por debajo de la cuota gratuita. */
 export const AI_DAILY_LIMIT = 15;
+/** Intentos al día (también los que fallan): margen para repetir fotos movidas. */
+export const AI_DAILY_ATTEMPTS = AI_DAILY_LIMIT * 2;
 
 export type AiLine = {
   name: string;
